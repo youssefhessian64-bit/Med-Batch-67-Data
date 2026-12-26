@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Med Batch 67 — كل ملفات الترم في مكان واحد</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --teal: #0f766e;
+      --teal-dark: #0d5e58;
+      --teal-soft: #ccfbf1;
+      --hero-start: #0c2233;
+      --hero-end: #0f4c5c;
+      --warn-bg: #fef3c7;
+      --warn-border: #f59e0b;
+      --warn-text: #92400e;
+      --pin-bg: #ecfeff;
+      --pin-text: #0e7490;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Cairo", system-ui, -apple-system, sans-serif;
+      background:
+        linear-gradient(135deg, rgba(12, 34, 51, 0.82) 0%, rgba(15, 76, 92, 0.76) 100%),
+        url("med-assiut.jpg") center / cover no-repeat fixed;
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 20px 16px 60px;
+    }
+
+    /* Auth Bar */
+    .auth-bar {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .auth-user {
+      color: #e2e8f0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      direction: ltr;
+    }
+
+    .auth-status {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .auth-status.approved {
+      background: rgba(34, 197, 94, 0.22);
+      color: #bbf7d0;
+      border: 1px solid rgba(74, 222, 128, 0.35);
+    }
+
+    .auth-status.pending {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    .auth-btn {
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      background: var(--teal);
+      color: #ffffff;
+      transition: background 0.15s ease;
+    }
+
+    .auth-btn:hover {
+      background: var(--teal-dark);
+    }
+
+    .auth-btn.logout {
+      background: rgba(239, 68, 68, 0.88);
+    }
+
+    .auth-btn.logout:hover {
+      background: rgba(220, 38, 38, 0.95);
+    }
+
+    /* Hero */
+    .hero {
+      background: transparent;
+      color: #ffffff;
+      padding: 32px 12px 28px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .hero h1 {
+      font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 8px;
+    }
+
+    .hero p {
+      color: #cbd5e1;
+      font-size: 1rem;
+      margin: 0 auto 22px;
+      max-width: 680px;
+    }
+
+    .search-wrap {
+      position: relative;
+      max-width: 720px;
+      margin: 0 auto 20px;
+    }
+
+    .search-input {
+      width: 100%;
+      border: none;
+      outline: none;
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-family: inherit;
+      font-size: 0.98rem;
+      color: var(--text);
+      background: #ffffff;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+    }
+
+    .search-input::placeholder {
+      color: #94a3b8;
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.13);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .stat-pill span {
+      background: rgba(255, 255, 255, 0.22);
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+
+    /* Blocks Section */
+    .blocks-panel {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.16);
+    }
+
+    .term-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .blocks-label {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .term-tabs {
+      display: flex;
+      gap: 6px;
+      background: rgba(241, 245, 249, 0.9);
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .term-tab {
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .term-tab.active {
+      background: #ffffff;
+      color: var(--teal);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .blocks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    .block-card {
+      font-family: inherit;
+      text-align: right;
+      background: rgba(248, 250, 252, 0.85);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .block-card:hover {
+      border-color: var(--teal);
+      background: #f0fdfa;
+    }
+
+    .block-card.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #ffffff;
+      box-shadow: 0 8px 18px rgba(15, 118, 110, 0.22);
+    }
+
+    .block-title {
+      font-size: 1rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .block-count {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08);
+      color: #334155;
+    }
+
+    .block-card.active .block-count {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .block-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .block-card.active .block-sub {
+      color: #ccfbf1;
+    }
+
+    .sub-subjects {
+      display: none;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(226, 232, 240, 0.7);
+    }
+
+    .sub-subjects.visible {
+      display: flex;
+    }
+
+    .subject-btn {
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .subject-btn:hover {
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+
+    .subject-btn.active {
+      background: var(--hero-start);
+      border-color: var(--hero-start);
+      color: #ffffff;
+    }
+
+    /* Setup Banner */
+    .config-banner {
+      display: none;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+
+    .config-banner.visible {
+      display: block;
+    }
+
+    .config-banner code {
+      background: rgba(146, 64, 14, 0.1);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-family: monospace;
+      direction: ltr;
+      display: inline-block;
+    }
+
+    /* Filters */
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .filter-select {
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 14px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .filter-select:focus {
+      border-color: var(--teal);
+    }
+
+    .admin-link {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.92);
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .admin-link:hover {
+      color: var(--teal);
+      border-color: var(--teal);
+    }
+
+    /* Cards Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+    }
+
+    .card.pinned {
+      border-color: #06b6d4;
+      background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 35%);
+    }
+
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .chip {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .chip.subject {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .chip.type {
+      background: var(--teal-soft);
+      color: var(--teal);
+    }
+
+    .chip.pin {
+      background: var(--pin-bg);
+      color: var(--pin-text);
+      border: 1px solid #a5f3fc;
+    }
+
+    .card h3 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .card-desc {
+      font-size: 0.9rem;
+      color: var(--muted);
+      flex: 1;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #f1f5f9;
+      margin-top: auto;
+    }
+
+    .card-date {
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    .open-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      background: var(--teal);
+      color: #ffffff;
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 10px;
+      transition: background 0.15s;
+    }
+
+    .open-btn:hover {
+      background: var(--teal-dark);
+    }
+
+    .empty-state {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px dashed #cbd5e1;
+      border-radius: 16px;
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .error-state {
+      background: #fee2e2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 0.92rem;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .error-state.visible {
+      display: block;
+    }
+
+    /* Auth Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 34, 51, 0.72);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      color: var(--text);
+      width: 100%;
+      max-width: 400px;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+      text-align: right;
+    }
+
+    .modal-box h2 {
+      font-size: 1.25rem;
+      margin-bottom: 6px;
+    }
+
+    .modal-box p {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .modal-input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+      outline: none;
+      direction: ltr;
+      text-align: left;
+    }
+
+    .modal-input:focus {
+      border-color: var(--teal);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .modal-actions button {
+      flex: 1;
+      font-family: inherit;
+      font-weight: 700;
+      padding: 10px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .btn-primary {
+      background: var(--teal);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--teal-dark);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .modal-msg {
+      font-size: 0.85rem;
+      margin-top: 10px;
+      font-weight: 600;
+    }
+
+    .modal-msg.err { color: #b91c1c; }
+    .modal-msg.ok { color: #15803d; }
+
+    .modal-close {
+      margin-top: 12px;
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-family: inherit;
+      cursor: pointer;
+      font-size: 0.86rem;
+    }
+
+    @media (max-width: 600px) {
+      .hero {
+        padding: 24px 10px 20px;
+      }
+      .filters {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .admin-link {
+        text-align: center;
+      }
+      .blocks-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Auth Bar -->
+    <div class="auth-bar" id="authBar">
+      <button type="button" class="auth-btn" id="openAuthBtn">تسجيل الدخول / حساب جديد</button>
+    </div>
+
+    <section class="hero">
+      <div class="badge">Data section 16</div>
+      <h1>كل ملفات سنة أولى دفعة 67 طب بشري أسيوط</h1>
+      <p>هنا هتلاقي كل الـ Lectures والـ Handouts والـ Quizzes والـ Formatives مرتبة بالبلوك والمادة والنوع.</p>
+
+      <div class="search-wrap">
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="دور على: Connective Tissue, Histology, MPT, INI, IPC, Quiz..."
+        />
+      </div>
+
+      <div class="stats">
+        <div class="stat-pill"><span id="totalCount">0</span> إجمالي الملفات</div>
+        <div class="stat-pill"><span id="subjectCount">0</span> مادة دراسية</div>
+        <div class="stat-pill"><span id="matchCount">0</span> نتيجة مطابقة</div>
+      </div>
+    </section>
+
+    <!-- Blocks Navigation -->
+    <section class="blocks-panel" aria-label="البلوكات الدراسية">
+      <div class="term-header">
+        <div class="blocks-label">Select Block</div>
+        <div class="term-tabs" id="termTabs">
+          <button type="button" class="term-tab active" data-term="ALL">All</button>
+          <button type="button" class="term-tab" data-term="1">Term 1</button>
+          <button type="button" class="term-tab" data-term="2">Term 2</button>
+        </div>
+      </div>
+      <div class="blocks-grid" id="blocksGrid"></div>
+      <div class="sub-subjects" id="subSubjects"></div>
+    </section>
+
+    <div id="configBanner" class="config-banner">
+      لازم تحط رابط المشروع والمفتاح في أعلى ملف <code>index.html</code> (استبدل <code>YOUR_PUBLISHABLE_KEY</code> بمفتاح المشروع من Supabase).
+    </div>
+
+    <div id="errorBox" class="error-state"></div>
+
+    <div class="filters">
+      <div class="filter-group">
+        <select id="typeFilter" class="filter-select" aria-label="تصفية حسب النوع">
+          <option value="">كل الأنواع</option>
+        </select>
+        <select id="subjectFilter" class="filter-select" aria-label="تصفية حسب المادة">
+          <option value="">كل المواد</option>
+        </select>
+      </div>
+      <a href="admin.html" class="admin-link">لوحة الليدر (Admin)</a>
+    </div>
+
+    <div id="resourcesGrid" class="grid"></div>
+    <div id="emptyState" class="empty-state" style="display: none;">
+      مفيش ملفات مطابقة للبحث حاليًا.
+    </div>
+  </div>
+
+  <!-- Auth Modal -->
+  <div class="modal-overlay" id="authModal">
+    <div class="modal-box">
+      <h2>سجّل دخول لفتح الملفات</h2>
+      <p>لازم تعمل حساب ويفعّله الليدر عشان تقدر تفتح لينكات الدفعة.</p>
+      <input type="email" id="authEmail" class="modal-input" placeholder="Email (e.g. student@med.edu)" />
+      <input type="password" id="authPassword" class="modal-input" placeholder="Password (6+ characters)" />
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="loginBtn">تسجيل دخول</button>
+        <button type="button" class="btn-secondary" id="signupBtn">حساب جديد</button>
+      </div>
+      <div class="modal-msg" id="authMsg"></div>
+      <button type="button" class="modal-close" id="closeAuthBtn">إغلاق</button>
+    </div>
+  </div>
+
+  <script>
+    // ====== بيانات مشروع Supabase ======
+    const SUPABASE_URL = "https://refykqaswxhfwlnethsg.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_0ebtdH6wDJYYEWS0dRwAuA_rtrNjqes";
+    // ===================================
+
+    // ====== تقسيم البلوكات والترمات ======
+    const BLOCKS = [
+      {
+        id: "ALL",
+        term: "ALL",
+        label: "All",
+        subtitle: "All batch files",
+        keywords: [],
+        subjects: [],
+      },
+      // Term 1 (4 Blocks)
+      {
+        id: "PSM",
+        term: "1",
+        label: "PSM",
+        subtitle: "Principles of Studying Medicine",
+        keywords: ["psm", "studying medicine"],
+        subjects: [],
+      },
+      {
+        id: "PMS",
+        term: "1",
+        label: "PMS",
+        subtitle: "Anatomy • Embryology • Histology",
+        keywords: ["pms"],
+        subjects: [
+          { label: "Anatomy", keywords: ["anatomy", "اناتومي", "أناتومي"] },
+          { label: "Embryology", keywords: ["embryology", "embryo", "امبريو", "أمبريو"] },
+          { label: "Histology", keywords: ["histology", "histo", "هستو", "هيستو"] },
+        ],
+      },
+      {
+        id: "CBF",
+        term: "1",
+        label: "CBF",
+        subtitle: "Biochemistry • Physiology",
+        keywords: ["cbf"],
+        subjects: [
+          { label: "Biochemistry", keywords: ["biochemistry", "biochem", "bio", "بايو"] },
+          { label: "Physiology", keywords: ["physiology", "physio", "فسيو", "فيسيو"] },
+        ],
+      },
+      {
+        id: "PPS",
+        term: "1",
+        label: "PPS",
+        subtitle: "Psychology • Ethics",
+        keywords: ["pps"],
+        subjects: [
+          { label: "Psychology", keywords: ["psychology", "psych", "psycho", "سايكو"] },
+          { label: "Ethics", keywords: ["ethics", "ethic", "ايثكس", "إيثكس"] },
+        ],
+      },
+      // Term 2 (3 Blocks)
+      {
+        id: "MPT",
+        term: "2",
+        label: "MPT",
+        subtitle: "Pathology • Pharmacology",
+        keywords: ["mpt"],
+        subjects: [
+          { label: "Pathology", keywords: ["pathology", "patho", "باثو"] },
+          { label: "Pharmacology", keywords: ["pharmacology", "pharma", "فارما"] },
+        ],
+      },
+      {
+        id: "INI",
+        term: "2",
+        label: "INI",
+        subtitle: "Microbiology • Immunology • Parasitology",
+        keywords: ["ini", "infection", "immunity"],
+        subjects: [
+          { label: "Microbiology", keywords: ["microbiology", "micro", "ميكرو", "مايكرو"] },
+          { label: "Immunology", keywords: ["immunology", "immuno", "مناعة", "اميونو", "إميونو"] },
+          { label: "Parasitology", keywords: ["parasitology", "para", "بارا"] },
+        ],
+      },
+      {
+        id: "IPC",
+        term: "2",
+        label: "IPC",
+        subtitle: "Patient Care • Clinical Skills",
+        keywords: ["ipc", "patient care"],
+        subjects: [
+          { label: "Clinical Skills", keywords: ["clinical", "skills", "patient care", "كلينيكال"] },
+        ],
+      },
+    ];
+    // =====================================
+
+    const configBanner = document.getElementById("configBanner");
+    const errorBox = document.getElementById("errorBox");
+    const searchInput = document.getElementById("searchInput");
+    const typeFilter = document.getElementById("typeFilter");
+    const subjectFilter = document.getElementById("subjectFilter");
+    const termTabs = document.querySelectorAll(".term-tab");
+    const blocksGrid = document.getElementById("blocksGrid");
+    const subSubjects = document.getElementById("subSubjects");
+    const resourcesGrid = document.getElementById("resourcesGrid");
+    const emptyState = document.getElementById("emptyState");
+    const totalCount = document.getElementById("totalCount");
+    const subjectCount = document.getElementById("subjectCount");
+    const matchCount = document.getElementById("matchCount");
+
+    const authBar = document.getElementById("authBar");
+    const authModal = document.getElementById("authModal");
+    const authEmail = document.getElementById("authEmail");
+    const authPassword = document.getElementById("authPassword");
+    const authMsg = document.getElementById("authMsg");
+
+    const supabaseClient = isConfigured()
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
+
+    let allResources = [];
+    let selectedTerm = "ALL";
+    let selectedBlockId = "ALL";
+    let selectedBlockSubject = "";
+    let currentUser = null;
+    let isApproved = false;
+    let pendingUrl = null;
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.add("visible");
+    }
+
+    function clearError() {
+      errorBox.textContent = "";
+      errorBox.classList.remove("visible");
+    }
+
+    function isConfigured() {
+      return (
+        SUPABASE_URL &&
+        SUPABASE_KEY &&
+        !SUPABASE_URL.includes("YOUR_SUPABASE_URL") &&
+        !SUPABASE_KEY.includes("YOUR_PUBLISHABLE_KEY")
+      );
+    }
+
+    // ====== Auth & Approval Logic ======
+    async function checkApproval(user) {
+      if (!supabaseClient || !user) {
+        isApproved = false;
+        return;
+      }
+
+      const { data, error } = await supabaseClient
+        .from("user_approvals")
+        .select("is_approved")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      // لو ملوش سجل لسه (حساب جديد أو قديم)، نضيفه كـ منتظر موافقة الليدر
+      if (!data && !error) {
+        await supabaseClient.from("user_approvals").insert({
+          user_id: user.id,
+          email: user.email,
+          is_approved: false,
+        });
+        isApproved = false;
+        return;
+      }
+
+      isApproved = !!(data && data.is_approved);
+    }
+
+    function updateAuthUI() {
+      if (currentUser) {
+        const statusBadge = isApproved
+          ? `<span class="auth-status approved">مفعّل</span>`
+          : `<span class="auth-status pending">في انتظار التفعيل</span>`;
+
+        authBar.innerHTML = `
+          <span class="auth-user">${currentUser.email}</span>
+          ${statusBadge}
+          <button type="button" class="auth-btn logout" id="logoutBtn">تسجيل خروج</button>
+        `;
+        document.getElementById("logoutBtn").addEventListener("click", async () => {
+          if (supabaseClient) await supabaseClient.auth.signOut();
+          currentUser = null;
+          isApproved = false;
+          updateAuthUI();
+        });
+      } else {
+        authBar.innerHTML = `
+          <button type="button" class="auth-btn" id="openAuthBtn">تسجيل الدخول / حساب جديد</button>
+        `;
+        document.getElementById("openAuthBtn").addEventListener("click", () => openAuthModal(null));
+      }
+    }
+
+    function openAuthModal(urlToOpen) {
+      pendingUrl = urlToOpen;
+      authMsg.textContent = "";
+      authMsg.className = "modal-msg";
+      authModal.classList.add("open");
+    }
+
+    function closeAuthModal() {
+      authModal.classList.remove("open");
+      pendingUrl = null;
+    }
+
+    document.getElementById("openAuthBtn").addEventListener("click", () => openAuthModal(null));
+    document.getElementById("closeAuthBtn").addEventListener("click", closeAuthModal);
+
+    authModal.addEventListener("click", (e) => {
+      if (e.target === authModal) closeAuthModal();
+    });
+
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+      if (!supabaseClient) return;
+      const email = authEmail.value.trim();
+      const password = authPassword.value;
+      if (!email || !password) {
+        authMsg.className = "modal-msg err";
+        authMsg.textContent = "من فضلك اكتب الإيميل والباسورد.";
+        return;
+      }
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        authMsg.className = "modal-msg err";
+        authMsg.textContent = "خطأ في الدخول: " + error.message;
+        return;
+      }
+      currentUser = data.user;
+      await checkApproval(currentUser);
+      updateAuthUI();
+
+      if (!isApproved) {
+        authMsg.className = "modal-msg err";
+        authMsg.textContent = "تم تسجيل الدخول، لكن حسابك لسه في انتظار تفعيل الليدر.";
+        return;
+      }
+
+      const go = pendingUrl;
+      closeAuthModal();
+      if (go && go !== "#") window.open(go, "_blank", "noopener,noreferrer");
+    });
+
+    document.getElementById("signupBtn").addEventListener("click", async () => {
+      if (!supabaseClient) return;
+      const email = authEmail.value.trim();
+      const password = authPassword.value;
+      if (!email || password.length < 6) {
+        authMsg.className = "modal-msg err";
+        authMsg.textContent = "اكتب إيميل صحيح وباسورد لا يقل عن 6 حروف.";
+        return;
+      }
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      if (error) {
+        authMsg.className = "modal-msg err";
+        authMsg.textContent = "خطأ في إنشاء الحساب: " + error.message;
+        return;
+      }
+      if (data.session) {
+        currentUser = data.user;
+        await checkApproval(currentUser);
+        updateAuthUI();
+        authMsg.className = "modal-msg ok";
+        authMsg.textContent = "تم إنشاء الحساب! في انتظار موافقة الليدر لتفعيل الحساب وفتح الملفات.";
+      } else {
+        authMsg.className = "modal-msg ok";
+        authMsg.textContent = "تم إنشاء الحساب! افحص إيميلك للتأكيد، وبعدها هيتم تفعيله من الليدر.";
+      }
+    });
+
+    async function initAuth() {
+      if (!supabaseClient) return;
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      currentUser = session ? session.user : null;
+      await checkApproval(currentUser);
+      updateAuthUI();
+    }
+
+    // ====== Helpers & Rendering ======
+    function safeUrl(url) {
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+          return parsed.href;
+        }
+      } catch (_) {}
+      return "#";
+    }
+
+    function formatDate(iso) {
+      if (!iso) return "";
+      try {
+        return new Date(iso).toLocaleDateString("ar-EG", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        });
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function matchesSubjectDef(item, subjectDef) {
+      const text = ((item.subject || "") + " " + (item.title || "")).trim().toLowerCase();
+      if (!text) return false;
+      return subjectDef.keywords.some((kw) => text.includes(kw.toLowerCase()));
+    }
+
+    function matchesBlock(item, block) {
+      if (block.id === "ALL") return true;
+      const text = ((item.subject || "") + " " + (item.title || "")).trim().toLowerCase();
+      if (block.keywords && block.keywords.some((kw) => text.includes(kw.toLowerCase()))) return true;
+      if (block.subjects && block.subjects.some((s) => matchesSubjectDef(item, s))) return true;
+      return false;
+    }
+
+    function renderBlocks() {
+      blocksGrid.innerHTML = "";
+      const visibleBlocks = BLOCKS.filter(
+        (b) => b.id === "ALL" || selectedTerm === "ALL" || b.term === selectedTerm
+      );
+
+      visibleBlocks.forEach((block) => {
+        const count =
+          block.id === "ALL"
+            ? allResources.length
+            : allResources.filter((item) => matchesBlock(item, block)).length;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "block-card" + (selectedBlockId === block.id ? " active" : "");
+
+        const top = document.createElement("div");
+        top.className = "block-title";
+
+        const name = document.createElement("span");
+        name.textContent = block.label;
+
+        const badge = document.createElement("span");
+        badge.className = "block-count";
+        badge.textContent = String(count);
+
+        top.appendChild(name);
+        top.appendChild(badge);
+
+        const sub = document.createElement("div");
+        sub.className = "block-sub";
+        sub.textContent = block.subtitle;
+
+        btn.appendChild(top);
+        btn.appendChild(sub);
+
+        btn.addEventListener("click", () => {
+          selectedBlockId = block.id;
+          selectedBlockSubject = "";
+          renderBlocks();
+          renderSubSubjects();
+          renderResources();
+        });
+
+        blocksGrid.appendChild(btn);
+      });
+    }
+
+    function renderSubSubjects() {
+      subSubjects.innerHTML = "";
+      const activeBlock = BLOCKS.find((b) => b.id === selectedBlockId);
+
+      if (!activeBlock || !activeBlock.subjects || activeBlock.subjects.length === 0) {
+        subSubjects.classList.remove("visible");
+        return;
+      }
+
+      subSubjects.classList.add("visible");
+
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = "subject-btn" + (selectedBlockSubject === "" ? " active" : "");
+      allBtn.textContent = "كل مواد " + activeBlock.label;
+      allBtn.addEventListener("click", () => {
+        selectedBlockSubject = "";
+        renderSubSubjects();
+        renderResources();
+      });
+      subSubjects.appendChild(allBtn);
+
+      activeBlock.subjects.forEach((subj) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "subject-btn" + (selectedBlockSubject === subj.label ? " active" : "");
+        btn.textContent = subj.label;
+        btn.addEventListener("click", () => {
+          selectedBlockSubject = subj.label;
+          renderSubSubjects();
+          renderResources();
+        });
+        subSubjects.appendChild(btn);
+      });
+    }
+
+    function populateFilters() {
+      const types = [...new Set(allResources.map((r) => r.type).filter(Boolean))].sort();
+      const subjects = [...new Set(allResources.map((r) => r.subject).filter(Boolean))].sort();
+
+      typeFilter.innerHTML = '<option value="">كل الأنواع</option>';
+      types.forEach((t) => {
+        const opt = document.createElement("option");
+        opt.value = t;
+        opt.textContent = t;
+        typeFilter.appendChild(opt);
+      });
+
+      subjectFilter.innerHTML = '<option value="">كل المواد</option>';
+      subjects.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        subjectFilter.appendChild(opt);
+      });
+
+      totalCount.textContent = String(allResources.length);
+      subjectCount.textContent = String(subjects.length);
+    }
+
+    function renderResources() {
+      const query = searchInput.value.trim().toLowerCase();
+      const selectedType = typeFilter.value;
+      const selectedSubject = subjectFilter.value;
+      const activeBlock = BLOCKS.find((b) => b.id === selectedBlockId) || BLOCKS[0];
+
+      const filtered = allResources.filter((item) => {
+        if (!matchesBlock(item, activeBlock)) return false;
+
+        if (selectedBlockSubject) {
+          const subjDef = activeBlock.subjects.find((s) => s.label === selectedBlockSubject);
+          if (subjDef && !matchesSubjectDef(item, subjDef)) return false;
+        }
+
+        if (selectedType && item.type !== selectedType) return false;
+        if (selectedSubject && item.subject !== selectedSubject) return false;
+
+        if (query) {
+          const hay = [item.title, item.description, item.subject, item.type]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+
+        return true;
+      });
+
+      filtered.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+
+      matchCount.textContent = String(filtered.length);
+      resourcesGrid.innerHTML = "";
+
+      if (filtered.length === 0) {
+        emptyState.style.display = "block";
+        return;
+      }
+
+      emptyState.style.display = "none";
+
+      filtered.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "card" + (item.pinned ? " pinned" : "");
+
+        const meta = document.createElement("div");
+        meta.className = "card-meta";
+
+        if (item.pinned) {
+          const pin = document.createElement("span");
+          pin.className = "chip pin";
+          pin.textContent = "مثبت";
+          meta.appendChild(pin);
+        }
+
+        if (item.subject) {
+          const sChip = document.createElement("span");
+          sChip.className = "chip subject";
+          sChip.textContent = item.subject;
+          meta.appendChild(sChip);
+        }
+
+        if (item.type) {
+          const tChip = document.createElement("span");
+          tChip.className = "chip type";
+          tChip.textContent = item.type;
+          meta.appendChild(tChip);
+        }
+
+        const title = document.createElement("h3");
+        title.textContent = item.title || "بدون عنوان";
+
+        card.appendChild(meta);
+        card.appendChild(title);
+
+        if (item.description) {
+          const desc = document.createElement("p");
+          desc.className = "card-desc";
+          desc.textContent = item.description;
+          card.appendChild(desc);
+        }
+
+        const footer = document.createElement("div");
+        footer.className = "card-footer";
+
+        const dateEl = document.createElement("span");
+        dateEl.className = "card-date";
+        dateEl.textContent = formatDate(item.created_at);
+
+        const targetUrl = safeUrl(item.url || item.file_url || item.link);
+        const openBtn = document.createElement("a");
+        openBtn.className = "open-btn";
+        openBtn.href = targetUrl;
+        openBtn.target = "_blank";
+        openBtn.rel = "noopener noreferrer";
+        openBtn.textContent = "فتح الملف";
+
+        openBtn.addEventListener("click", (e) => {
+          if (!currentUser) {
+            e.preventDefault();
+            openAuthModal(targetUrl);
+          } else if (!isApproved) {
+            e.preventDefault();
+            alert("حسابك مسجّل، لكن لسه في انتظار تفعيل الليدر عشان تقدر تفتح الملفات.");
+          }
+        });
+
+        footer.appendChild(dateEl);
+        footer.appendChild(openBtn);
+        card.appendChild(footer);
+
+        resourcesGrid.appendChild(card);
+      });
+    }
+
+    async function loadResources() {
+      if (!isConfigured() || !supabaseClient) {
+        configBanner.classList.add("visible");
+        renderBlocks();
+        return;
+      }
+
+      clearError();
+
+      const { data, error } = await supabaseClient
+        .from("resources")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("Supabase Error:", error);
+        showError(`خطأ في تحميل البيانات: ${error.message} (كود: ${error.code || "غير معروف"})`);
+        renderBlocks();
+        return;
+      }
+
+      allResources = data || [];
+      populateFilters();
+      renderBlocks();
+      renderSubSubjects();
+      renderResources();
+    }
+
+    termTabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        termTabs.forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        selectedTerm = tab.dataset.term;
+        selectedBlockId = "ALL";
+        selectedBlockSubject = "";
+        renderBlocks();
+        renderSubSubjects();
+        renderResources();
+      });
+    });
+
+    searchInput.addEventListener("input", renderResources);
+    typeFilter.addEventListener("change", renderResources);
+    subjectFilter.addEventListener("change", renderResources);
+
+    initAuth();
+    loadResources();
+  </script>
+</body>
+</html>
